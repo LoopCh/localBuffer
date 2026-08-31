@@ -1,0 +1,32 @@
+# Local:  docker compose up -d           → http://localhost:8080
+# VPS:    put LB_PASSWORD in .env first, then the same command.
+services:
+  localbuffer:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-docker}
+    image: localbuffer:latest
+    container_name: localbuffer
+    restart: unless-stopped
+    ports:
+      # Если перед приложением стоит свой обратный прокси — LB_BIND=127.0.0.1,
+      # чтобы порт не торчал наружу мимо него.
+      - "${LB_BIND:-0.0.0.0}:${LB_PORT:-8080}:8080"
+    environment:
+      # Leave empty only when the port is not reachable from the internet.
+      LB_PASSWORD: ${LB_PASSWORD:-}
+      LB_TTL: ${LB_TTL:-24h}
+      LB_MAX_UPLOAD: ${LB_MAX_UPLOAD:-1GiB}
+      LB_QUOTA: ${LB_QUOTA:-5GiB}
+      LB_MAX_ITEMS: ${LB_MAX_ITEMS:-200}
+      # Set both when running behind a reverse proxy that terminates TLS.
+      LB_TRUST_PROXY: ${LB_TRUST_PROXY:-false}
+      LB_BASE_URL: ${LB_BASE_URL:-}
+    volumes:
+      - lb-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  lb-data:

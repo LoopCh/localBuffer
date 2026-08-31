@@ -1,0 +1,54 @@
+# Public deployment with HTTPS. Caddy terminates TLS and gets a Let's Encrypt
+# certificate automatically; localBuffer itself is never exposed directly.
+#
+#   1. point a DNS A record at this server
+#   2. cat > .env <<EOF
+#      LB_DOMAIN=buffer.example.com
+#      LB_PASSWORD=$(openssl rand -base64 18)
+#      EOF
+#   3. docker compose -f docker-compose.tls.yml up -d
+services:
+  localbuffer:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-docker}
+    image: localbuffer:latest
+    container_name: localbuffer
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      LB_PASSWORD: ${LB_PASSWORD:?set LB_PASSWORD in .env}
+      LB_TTL: ${LB_TTL:-24h}
+      LB_MAX_UPLOAD: ${LB_MAX_UPLOAD:-1GiB}
+      LB_QUOTA: ${LB_QUOTA:-5GiB}
+      LB_MAX_ITEMS: ${LB_MAX_ITEMS:-200}
+      # Behind Caddy the real scheme and client IP arrive in headers.
+      LB_TRUST_PROXY: "true"
+      LB_BASE_URL: "https://${LB_DOMAIN:?set LB_DOMAIN in .env}"
+    volumes:
+      - lb-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: localbuffer-caddy
+    restart: unless-stopped
+    depends_on:
+      - localbuffer
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LB_DOMAIN: ${LB_DOMAIN:?set LB_DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  lb-data:
+  caddy-data:
+  caddy-config:

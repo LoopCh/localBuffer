@@ -1,0 +1,9 @@
+.git
+.github
+data
+dist
+localbuffer
+deploy
+scripts
+*.md
+.env

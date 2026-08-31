@@ -1,0 +1,22 @@
+{$LB_DOMAIN} {
+	encode zstd gzip
+
+	# Uploads are streamed; keep the proxy out of the way of large bodies and
+	# of the server-sent-events stream.
+	reverse_proxy localbuffer:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+
+	request_body {
+		max_size 1GB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""lb — command line client for localBuffer. Standard library only.
+
+    lb send "text"          send text (reads stdin when no argument)
+    lb push FILE...         upload files
+    lb ls                   list what is in the room
+    lb get [N]              print item N (newest = 1) to stdout
+    lb pull [N|all]         download item N (or everything) into the cwd
+    lb rm N                 delete item N
+    lb clear                empty the room, keeping pinned items
+    lb url                  print the room URL
+
+Configuration, in order of precedence: flags, environment, config file.
+
+    --url/-u, LB_URL           default http://localhost:8080
+    --room/-r, LB_ROOM         default main
+    --password/-p, LB_PASSWORD default none
+
+    ~/.config/localbuffer/config     KEY=VALUE lines, e.g.
+        LB_URL=https://buffer.example.com
+        LB_PASSWORD=hunter2
+"""
+import json
+import mimetypes
+import os
+import socket
+import sys
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "localbuffer" / "config"
+
+
+def load_config():
+    cfg = {"LB_URL": "http://localhost:8080", "LB_ROOM": "main", "LB_PASSWORD": ""}
+    if CONFIG.is_file():
+        for line in CONFIG.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, _, value = line.partition("=")
+                cfg[key.strip()] = value.strip()
+    for key in cfg:
+        if os.environ.get(key):
+            cfg[key] = os.environ[key]
+    return cfg
+
+
+def die(msg, code=1):
+    print(f"lb: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+class Client:
+    def __init__(self, cfg):
+        self.base = cfg["LB_URL"].rstrip("/")
+        self.room = cfg["LB_ROOM"]
+        self.password = cfg["LB_PASSWORD"]
+        # Never let a corporate/sandbox proxy swallow a local address.
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def request(self, path, data=None, method=None, headers=None, raw=False):
+        url = f"{self.base}{path}"
+        req = urllib.request.Request(url, data=data, method=method)
+        if self.password:
+            req.add_header("X-Auth-Password", self.password)
+        req.add_header("X-Device", os.environ.get("LB_DEVICE", socket.gethostname()))
+        for key, value in (headers or {}).items():
+            req.add_header(key, value)
+        try:
+            res = self.opener.open(req)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")
+            try:
+                body = json.loads(body).get("error", body)
+            except ValueError:
+                pass
+            if e.code == 401:
+                die("authentication required — set LB_PASSWORD or pass --password")
+            die(f"{e.code}: {body}")
+        except urllib.error.URLError as e:
+            die(f"cannot reach {self.base}: {e.reason}")
+        return res if raw else json.load(res)
+
+    def items(self):
+        return self.request(f"/api/items?room={self.room}")["items"]
+
+    def send_text(self, text):
+        body = json.dumps({"text": text}).encode()
+        return self.request(f"/api/items?room={self.room}", data=body, method="POST",
+                            headers={"Content-Type": "application/json"})["items"][0]
+
+    def push(self, path):
+        path = Path(path)
+        if not path.is_file():
+            die(f"{path}: not a file")
+        boundary = uuid.uuid4().hex
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        head = (f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="file"; filename="{path.name}"\r\n'
+                f"Content-Type: {ctype}\r\n\r\n").encode()
+        tail = f"\r\n--{boundary}--\r\n".encode()
+        body = head + path.read_bytes() + tail
+        return self.request(f"/api/items?room={self.room}", data=body, method="POST",
+                            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+                            )["items"][0]
+
+
+def human(size):
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+
+
+def pick(items, n):
+    try:
+        index = int(n) - 1
+    except (TypeError, ValueError):
+        die(f"{n}: expected an item number, see `lb ls`")
+    if not 0 <= index < len(items):
+        die(f"no item {n} (the room holds {len(items)})")
+    return items[index]
+
+
+def save(client, item, name=None):
+    name = name or item.get("name") or f"note-{item['id']}.txt"
+    target = Path(name)
+    counter = 1
+    while target.exists():
+        target = Path(f"{Path(name).stem} ({counter}){Path(name).suffix}")
+        counter += 1
+    with client.request(f"/api/items/{item['id']}/raw?dl=1", raw=True) as res:
+        target.write_bytes(res.read())
+    print(f"saved {target} ({human(item['size'])})")
+
+
+def main(argv):
+    cfg = load_config()
+    args = []
+    it = iter(range(len(argv)))
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in ("--url", "-u", "--room", "-r", "--password", "-p"):
+            if i + 1 >= len(argv):
+                die(f"{arg} needs a value")
+            key = {"--url": "LB_URL", "-u": "LB_URL", "--room": "LB_ROOM", "-r": "LB_ROOM",
+                   "--password": "LB_PASSWORD", "-p": "LB_PASSWORD"}[arg]
+            cfg[key] = argv[i + 1]
+            i += 2
+            continue
+        if arg in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        args.append(arg)
+        i += 1
+
+    if not args:
+        print(__doc__)
+        return 0
+
+    client = Client(cfg)
+    cmd, rest = args[0], args[1:]
+
+    if cmd == "send":
+        text = " ".join(rest) if rest else sys.stdin.read()
+        if not text.strip():
+            die("nothing to send")
+        item = client.send_text(text)
+        print(f"sent {len(text)} characters to #{client.room} ({item['id']})")
+
+    elif cmd == "push":
+        if not rest:
+            die("usage: lb push FILE...")
+        for path in rest:
+            item = client.push(path)
+            print(f"pushed {item['name']} ({human(item['size'])}) to #{client.room}")
+
+    elif cmd in ("ls", "list"):
+        items = client.items()
+        if not items:
+            print(f"#{client.room} is empty")
+            return 0
+        width = len(str(len(items)))
+        for n, item in enumerate(items, 1):
+            label = item.get("name") or item.get("text", "").replace("\n", " ")[:56]
+            flags = " *pinned" if item.get("pinned") else ""
+            who = f" from {item['from']}" if item.get("from") else ""
+            print(f"{n:>{width}}. [{item['kind']:4}] {label}  ({human(item['size'])}){who}{flags}")
+
+    elif cmd == "get":
+        items = client.items()
+        if not items:
+            die(f"#{client.room} is empty")
+        item = pick(items, rest[0] if rest else 1)
+        with client.request(f"/api/items/{item['id']}/raw", raw=True) as res:
+            data = res.read()
+        if item["kind"] == "text":
+            sys.stdout.write(data.decode("utf-8", "replace"))
+        else:
+            sys.stdout.buffer.write(data)
+
+    elif cmd == "pull":
+        items = client.items()
+        if not items:
+            die(f"#{client.room} is empty")
+        target = rest[0] if rest else "1"
+        for item in (items if target == "all" else [pick(items, target)]):
+            save(client, item)
+
+    elif cmd == "rm":
+        if not rest:
+            die("usage: lb rm N")
+        item = pick(client.items(), rest[0])
+        client.request(f"/api/items/{item['id']}", method="DELETE")
+        print(f"deleted {item.get('name') or item['id']}")
+
+    elif cmd == "clear":
+        removed = client.request(f"/api/rooms/{client.room}/clear", method="POST")["removed"]
+        print(f"removed {removed} item(s) from #{client.room}")
+
+    elif cmd == "url":
+        print(f"{client.base}/r/{client.room}")
+
+    else:
+        die(f"unknown command {cmd!r} — run `lb --help`")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)

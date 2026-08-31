@@ -1,0 +1,45 @@
+[Unit]
+Description=localBuffer - shared clipboard for text and files
+Documentation=https://github.com/LoopCh/localBuffer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=localbuffer
+Group=localbuffer
+EnvironmentFile=/etc/localbuffer/localbuffer.env
+ExecStart=/usr/local/bin/localbuffer
+Restart=on-failure
+RestartSec=3
+
+# The service only ever needs its own data directory.
+StateDirectory=localbuffer
+WorkingDirectory=/var/lib/localbuffer
+ReadWritePaths=/var/lib/localbuffer
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectClock=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+
+# Uploads can be large; give the process room for open files.
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

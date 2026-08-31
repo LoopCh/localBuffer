@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d1117">
+<title>localBuffer</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="9" rx="2"/><path d="M17 17v4M15 19h4"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7h16M10 11v6M14 11v6M5 7l1 13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/>
+  </symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/>
+  </symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 12 20 4l-8 16-2-6-6-2Z"/>
+  </symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/>
+  </symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 6h14M5 11h14M5 16h9"/>
+  </symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+  </symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
+  </symbol>
+  <symbol id="i-broom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 4 9 9M4 20l5-11 6 6-11 5ZM13 11l7-7"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M6 6l12 12M18 6 6 18"/>
+  </symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>
+  </symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="/" title="localBuffer">
+    <svg class="ic ic-lg"><use href="#i-logo"/></svg>
+    <span>local<b>Buffer</b></span>
+  </a>
+
+  <button class="room-pill" id="room-btn" title="Switch room">
+    <span class="hash">#</span><span id="room-name">main</span>
+  </button>
+
+  <span class="status" id="status" title="Connection status">
+    <i class="dot"></i><span id="status-text">connecting</span>
+  </span>
+
+  <div class="spacer"></div>
+
+  <nav class="tools">
+    <button class="icon-btn" id="btn-qr" title="Share this room with another device">
+      <svg class="ic"><use href="#i-qr"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-zip" title="Download everything as a zip">
+      <svg class="ic"><use href="#i-download"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-clear" title="Clear the room (pinned items stay)">
+      <svg class="ic"><use href="#i-broom"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-theme" title="Toggle theme">
+      <svg class="ic only-light"><use href="#i-moon"/></svg>
+      <svg class="ic only-dark"><use href="#i-sun"/></svg>
+    </button>
+    <button class="icon-btn hidden" id="btn-logout" title="Log out">
+      <svg class="ic"><use href="#i-logout"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main id="app">
+  <section class="composer" id="composer">
+    <textarea id="text-input" rows="3" spellcheck="false"
+      placeholder="Type or paste text here — then Ctrl+Enter. Or drop files anywhere on this page."></textarea>
+    <div class="composer-bar">
+      <div class="hints">
+        <kbd>Ctrl</kbd>+<kbd>V</kbd> anywhere sends your clipboard ·
+        <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends the text
+      </div>
+      <div class="composer-actions">
+        <button class="btn ghost" id="btn-attach">
+          <svg class="ic"><use href="#i-plus"/></svg> Add files
+        </button>
+        <button class="btn primary" id="btn-send" disabled>
+          <svg class="ic"><use href="#i-send"/></svg> Send
+        </button>
+      </div>
+    </div>
+    <input type="file" id="file-input" multiple hidden>
+  </section>
+
+  <section class="feed">
+    <div class="feed-head">
+      <h2 id="feed-count">Buffer</h2>
+      <span class="feed-meta" id="feed-meta"></span>
+    </div>
+    <ul class="items" id="items"></ul>
+    <div class="empty hidden" id="empty">
+      <svg class="ic ic-xl"><use href="#i-logo"/></svg>
+      <p><b>This buffer is empty.</b></p>
+      <p>Drop a file, paste a screenshot, or type some text.<br>
+         Open the same address on another device and it appears there instantly.</p>
+      <button class="btn ghost" id="btn-empty-qr"><svg class="ic"><use href="#i-qr"/></svg> Show QR for another device</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>This device: <input id="device-name" class="device-input" maxlength="40" spellcheck="false"></span>
+    <span id="foot-stats"></span>
+  </footer>
+</main>
+
+<div class="drop-overlay" id="drop-overlay">
+  <div class="drop-card">
+    <svg class="ic ic-xl"><use href="#i-download"/></svg>
+    <b>Drop to send</b>
+    <span>Files go straight into this room</span>
+  </div>
+</div>
+
+<dialog id="dlg-login">
+  <form method="dialog" id="login-form">
+    <h2><svg class="ic ic-lg"><use href="#i-logo"/></svg> localBuffer</h2>
+    <p class="muted">This buffer is password protected.</p>
+    <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" required>
+    <p class="error hidden" id="login-error"></p>
+    <button class="btn primary block" id="login-submit" type="submit">Unlock</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-qr">
+  <div class="dlg-head">
+    <h2>Open on another device</h2>
+    <button class="icon-btn" data-close><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <img id="qr-img" alt="QR code for this room" width="256" height="256">
+  <select id="qr-url" class="select"></select>
+  <label class="check hidden" id="qr-token-row">
+    <input type="checkbox" id="qr-token"> Include an access token (no password needed on the other device)
+  </label>
+  <div class="dlg-actions">
+    <button class="btn ghost" id="qr-copy"><svg class="ic"><use href="#i-copy"/></svg> Copy link</button>
+  </div>
+  <p class="muted small">Both devices must be on the same network unless this server is public.</p>
+</dialog>
+
+<dialog id="dlg-room">
+  <form method="dialog" id="room-form">
+    <div class="dlg-head"><h2>Switch room</h2>
+      <button class="icon-btn" type="button" data-close><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="muted">Rooms keep separate buffers. Anyone with the address can open one.</p>
+    <input id="room-input" placeholder="main" maxlength="40" spellcheck="false" autocomplete="off">
+    <ul class="room-list" id="room-list"></ul>
+    <button class="btn primary block" type="submit">Open room</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-view" class="viewer">
+  <button class="icon-btn viewer-close" data-close><svg class="ic"><use href="#i-x"/></svg></button>
+  <div id="viewer-body"></div>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

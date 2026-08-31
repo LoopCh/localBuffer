@@ -1,0 +1,12 @@
+{
+  "name": "localBuffer",
+  "short_name": "localBuffer",
+  "description": "A shared clipboard for your devices: text, files and screenshots, instantly.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#5b5bd6",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

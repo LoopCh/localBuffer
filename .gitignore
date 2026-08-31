@@ -1,0 +1,5 @@
+/localbuffer
+/dist/
+/data/
+*.png.tmp
+.env
